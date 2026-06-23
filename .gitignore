@@ -1,0 +1,38 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment / secrets
+.env
+.env.*
+
+# Excel / data temp files
+~$*.xlsx
+~$*.xls
+*.tmp
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated extractor artifacts (keep the folder, ignore its contents)
+templates/output/*
+!templates/output/.gitkeep
+
+# Claude Code local settings
+.claude/settings.local.json

@@ -1,0 +1,5 @@
+# Excel reading / data processing
+openpyxl==3.1.5      # .xlsx / .xlsm — precise cell values, formulas, merged cells, multi-sheet
+pandas==2.3.1        # tabular loading & analysis (read_excel)
+xlrd==2.0.1          # legacy .xls files
+pyxlsb==1.0.10       # binary .xlsb files
