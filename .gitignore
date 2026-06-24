@@ -34,5 +34,9 @@ Thumbs.db
 templates/output/*
 !templates/output/.gitkeep
 
+# create-plan working copies (keep the folder, ignore its contents)
+templates/update/*
+!templates/update/.gitkeep
+
 # Claude Code local settings
 .claude/settings.local.json

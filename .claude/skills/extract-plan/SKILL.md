@@ -37,19 +37,23 @@ matters, and the first sheet is used unless a sheet is specified.
    `.xlsx` files that *are* present and ask which one.
 
    Report the printed summary (file, sheet, day/activity/issue counts) for each
-   processed workbook. Outputs land in `templates/output/<name>.*`:
-   `.json` (LLM-ready), `.md` (readable), `.html` (QC review page — cards, with
-   choice groups as a draggable carousel), and `.sheet.html` (spreadsheet-mimic
-   view: all columns across, rows down, day by day).
+   processed workbook. Each plan gets its own folder `templates/output/<name>/`,
+   with files named after the source stem: `<name>.json` (LLM-ready), `<name>.html`
+   (QC review page — cards, with choice groups as a draggable carousel), and
+   `<name>.sheet.html` (spreadsheet-mimic view: all columns across, rows down,
+   day by day). Markdown isn't emitted — render it on demand with `render_plan.py
+   --format md` if a human wants a plain-text plan.
 
-2. **QC review.** For each extracted `<name>.json`, launch the
-   `plan-qc-reviewer` subagent (via the Agent tool) to produce a prioritized
-   issue report at `templates/output/<name>.issues.md`. If multiple plans were
-   extracted, run them in parallel.
+2. **QC review.** For each extracted `templates/output/<name>/<name>.json`,
+   launch the `plan-qc-reviewer` subagent (via the Agent tool) to produce a
+   prioritized issue report at `templates/output/<name>/<name>.issues.md`. If
+   multiple plans were extracted, run them in parallel.
 
 3. **Summarize.** Present the combined result to the user: per-plan totals by
    severity, the top blockers, and the paths to the HTML review page, the
-   spreadsheet-mimic page (`.sheet.html`), and the issues report.
+   spreadsheet-mimic page (`.sheet.html`), and the issues report. Mention that
+   `/create-plan` can edit the plan from its JSON and `/visualize-plan` re-renders
+   the HTML.
 
 ## Notes
 

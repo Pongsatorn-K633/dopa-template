@@ -90,6 +90,34 @@ OVERVIEW_COLS = {
     "queue_guide_th": 22,
 }
 
+# Human-readable header labels for the overview columns, in B..V order. Used by
+# the JSON-driven sheet renderer (render_overview_table_from_data) so a sheet
+# view can be rebuilt from the extracted JSON alone, without the source
+# worksheet. Mirrors the canonical template's row-1 headers.
+OVERVIEW_LABELS = {
+    "title": "Title",
+    "description": "Description",
+    "available_period": "Available Period",
+    "recommended_period": "Recommended Period",
+    "levels": "Levels",
+    "area_code": "Area Code",
+    "cover_images": "Cover Images",
+    "available_airports": "Available Airports",
+    "car_rental": "Car Rental",
+    "arrival_to_first_act_hrs": "Arrival to First Activity (hrs)",
+    "arrival_to_departure_airport_hrs": "Arrival to Departure Airport (hrs)",
+    "logistic_guide_en": "Logistic Guide EN",
+    "logistic_guide_th": "Logistic Guide TH",
+    "accommodation_guide_en": "Accommodation Guide EN",
+    "accommodation_guide_th": "Accommodation Guide TH",
+    "food_guide_en": "Food Guide EN",
+    "food_guide_th": "Food Guide TH",
+    "remark_en": "Remark EN",
+    "remark_th": "Remark TH",
+    "queue_guide_en": "Queue Guide EN",
+    "queue_guide_th": "Queue Guide TH",
+}
+
 # Columns whose string values may contain embedded JSON.
 JSON_FIELDS = {"available_airports", "car_rental"}
 
@@ -894,6 +922,66 @@ def render_overview_table(ws: Worksheet) -> str:
     return "".join(parts)
 
 
+def _ov_split(v):
+    """Distinguish an extract_overview {primary, details} wrapper from a plain
+    value (which may itself be a parsed-JSON dict/list). Returns (primary, details)."""
+    if isinstance(v, dict) and "primary" in v and set(v) <= {"primary", "details"}:
+        return v.get("primary"), v.get("details")
+    return v, None
+
+
+def _ov_disp(v):
+    """Render a parsed-JSON value back to a compact string for the sheet view."""
+    if isinstance(v, (dict, list)):
+        return json.dumps(v, ensure_ascii=False)
+    return v
+
+
+def render_overview_table_from_data(data: dict) -> str:
+    """Rebuild the overview block from the extracted JSON alone (no worksheet).
+
+    The worksheet-based render_overview_table() reproduces the raw grid exactly;
+    this variant lets render_sheet_html() run from JSON (used by render_plan.py /
+    the visualize-plan skill). Columns follow the canonical B..V layout, with col
+    A carrying the row label (Primary / Details / Highlight N / Reference Date)."""
+    fields = list(OVERVIEW_COLS.keys())  # B..V, in column order
+    ov = data.get("overview", {}) or {}
+    headers = [""] + [OVERVIEW_LABELS.get(f, f) for f in fields]
+    parts = ["<h2 class='block'>Overview</h2><div class='tablewrap'><table class='sheet'>"]
+    parts.append(_colgroup(headers, first_width=150))
+    parts.append("<thead><tr>")
+    for h in headers:
+        parts.append(f"<th>{html.escape(h)}</th>")
+    parts.append("</tr></thead><tbody>")
+
+    split = {f: _ov_split(ov.get(f)) for f in fields}
+    # Primary + Details value rows.
+    for label, idx in (("Primary", 0), ("Details", 1)):
+        parts.append(f"<tr><th>{label}</th>")
+        for f in fields:
+            parts.append(f"<td>{_sheet_cell(_ov_disp(split[f][idx]))}</td>")
+        parts.append("</tr>")
+    # Highlight rows: name->title col, description->description col, level->levels col.
+    for i, h in enumerate(data.get("highlights", []) or [], start=1):
+        by_col = {
+            OVERVIEW_COLS["title"]: h.get("name"),
+            OVERVIEW_COLS["description"]: h.get("description"),
+            OVERVIEW_COLS["levels"]: h.get("level"),
+        }
+        parts.append(f"<tr><th>Highlight {i}</th>")
+        for f in fields:
+            parts.append(f"<td>{_sheet_cell(by_col.get(OVERVIEW_COLS[f]))}</td>")
+        parts.append("</tr>")
+    # Reference date row.
+    if data.get("reference_date") is not None:
+        parts.append("<tr><th>Reference Date</th>")
+        parts.append(f"<td>{_sheet_cell(_ov_disp(data.get('reference_date')))}</td>")
+        parts.append("<td></td>" * (len(fields) - 1))
+        parts.append("</tr>")
+    parts.append("</tbody></table></div>")
+    return "".join(parts)
+
+
 def render_itinerary_table(data: dict) -> str:
     ncols = len(SHEET_HEADERS)
     parts = ["<h2 class='block'>Itinerary</h2><div class='tablewrap'><table class='sheet'>"]
@@ -924,11 +1012,15 @@ def render_itinerary_table(data: dict) -> str:
     return "".join(parts)
 
 
-def render_sheet_html(data: dict, ws: Worksheet) -> str:
+def render_sheet_html(data: dict, ws: Worksheet | None = None) -> str:
+    """Spreadsheet-mimic view. With a worksheet, the overview block is reproduced
+    exactly (extract path); without one, it is rebuilt from the JSON (render path)."""
     ov = data["overview"]
     title = ov.get("title")
     title_str = title["primary"] if isinstance(title, dict) else (title or "Trip Plan")
     n_acts = sum(len(d["activities"]) for d in data["days"])
+    overview_html = (render_overview_table(ws) if ws is not None
+                     else render_overview_table_from_data(data))
 
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
@@ -939,7 +1031,7 @@ def render_sheet_html(data: dict, ws: Worksheet) -> str:
             f"<div class='sub'>Spreadsheet view · {len(data['days'])} days · "
             f"{n_acts} activities · drag a column's right edge to resize</div></header>"
             "<main>"
-            + render_overview_table(ws)
+            + overview_html
             + render_itinerary_table(data)
             + f"</main><script>{SHEET_JS}</script></body></html>")
 
@@ -973,16 +1065,18 @@ def discover_inputs(arg: Path | None) -> list[Path]:
 def process(xlsx: Path, sheet: str | None, out_dir: Path | None) -> None:
     ws = load_worksheet(xlsx, sheet)
     data = extract(ws, xlsx.name)
-    out_dir = out_dir or DEFAULT_OUTPUT_DIR
-    out_dir.mkdir(parents=True, exist_ok=True)
     stem = xlsx.stem
+    # Each plan gets its own folder: templates/output/<stem>/.
+    out_dir = (out_dir or DEFAULT_OUTPUT_DIR) / stem
+    out_dir.mkdir(parents=True, exist_ok=True)
 
+    # Outputs: JSON (data / LLM-ready) + the two HTML review pages. Markdown is
+    # not emitted here — it is a pure function of the JSON, available on demand
+    # via `render_plan.py --format md`.
     json_path = out_dir / f"{stem}.json"
-    md_path = out_dir / f"{stem}.md"
     html_path = out_dir / f"{stem}.html"
     sheet_path = out_dir / f"{stem}.sheet.html"
     json_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    md_path.write_text(to_markdown(data), encoding="utf-8")
     html_path.write_text(render_html(data), encoding="utf-8")
     sheet_path.write_text(render_sheet_html(data, ws), encoding="utf-8")
 
@@ -990,7 +1084,7 @@ def process(xlsx: Path, sheet: str | None, out_dir: Path | None) -> None:
     n_issue = sum(1 for d in data["days"] for a in d["activities"] if activity_issues(a))
     print(f"OK [{xlsx.name} · sheet '{data['sheet']}']: {len(data['days'])} days, "
           f"{n_acts} activities ({n_issue} with issues), {len(data['highlights'])} highlights")
-    for p in (json_path, md_path, html_path, sheet_path):
+    for p in (json_path, html_path, sheet_path):
         print(f"  -> {p}")
 
 
