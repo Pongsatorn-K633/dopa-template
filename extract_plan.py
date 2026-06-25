@@ -1070,22 +1070,18 @@ def process(xlsx: Path, sheet: str | None, out_dir: Path | None) -> None:
     out_dir = (out_dir or DEFAULT_OUTPUT_DIR) / stem
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Outputs: JSON (data / LLM-ready) + the two HTML review pages. Markdown is
-    # not emitted here — it is a pure function of the JSON, available on demand
-    # via `render_plan.py --format md`.
+    # Output: JSON only (data / LLM-ready). The HTML review pages and Markdown
+    # are NOT emitted here — they are pure functions of the JSON, rendered on
+    # demand by render_plan.py: `--format html` (via /visualize-plan, into
+    # visualize/<stem>/) and `--format md`.
     json_path = out_dir / f"{stem}.json"
-    html_path = out_dir / f"{stem}.html"
-    sheet_path = out_dir / f"{stem}.sheet.html"
     json_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    html_path.write_text(render_html(data), encoding="utf-8")
-    sheet_path.write_text(render_sheet_html(data, ws), encoding="utf-8")
 
     n_acts = sum(len(d["activities"]) for d in data["days"])
     n_issue = sum(1 for d in data["days"] for a in d["activities"] if activity_issues(a))
     print(f"OK [{xlsx.name} · sheet '{data['sheet']}']: {len(data['days'])} days, "
           f"{n_acts} activities ({n_issue} with issues), {len(data['highlights'])} highlights")
-    for p in (json_path, html_path, sheet_path):
-        print(f"  -> {p}")
+    print(f"  -> {json_path}")
 
 
 def main():

@@ -46,11 +46,15 @@ def resolve_json(arg: Path) -> Path:
     return json_path
 
 
-def process(json_path: Path, fmt: str, out_dir: Path | None) -> None:
+def process(json_path: Path, fmt: str, out_dir: Path | None,
+            stem: str | None = None) -> None:
     data = json.loads(json_path.read_text(encoding="utf-8"))
     out_dir = out_dir or json_path.parent
     out_dir.mkdir(parents=True, exist_ok=True)
-    stem = json_path.stem
+    # Output files are named after the destination folder when a stem override is
+    # given (e.g. /visualize-plan → visualize/<folder>/<folder>.html); otherwise
+    # they follow the input JSON's stem.
+    stem = stem or json_path.stem
 
     written: list[Path] = []
     if fmt in ("md", "both"):
@@ -81,9 +85,22 @@ def main():
                     help="What to render (default: both)")
     ap.add_argument("--out-dir", type=Path, default=None,
                     help="Output dir (default: alongside the input JSON)")
+    ap.add_argument("--visualize", action="store_true",
+                    help="Write into visualize/<source-folder>/ at the repo root "
+                         "(mirrors the JSON's parent folder name, so extracted and "
+                         "edited plans never collide). Used by /visualize-plan. "
+                         "An explicit --out-dir overrides this.")
     args = ap.parse_args()
 
-    process(resolve_json(args.plan), args.format, args.out_dir)
+    json_path = resolve_json(args.plan)
+    out_dir = args.out_dir
+    stem = None
+    if out_dir is None and args.visualize:
+        repo_root = Path(__file__).resolve().parent
+        folder = json_path.parent.name
+        out_dir = repo_root / "visualize" / folder
+        stem = folder  # name output files after the folder
+    process(json_path, args.format, out_dir, stem)
 
 
 if __name__ == "__main__":

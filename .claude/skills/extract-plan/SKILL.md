@@ -1,6 +1,6 @@
 ---
 name: extract-plan
-description: Extract Dopamichi trip plan(s) from Excel into JSON/MD/HTML and run a QC review. Use when the user wants to process, extract, or review a .xlsx trip plan in templates/input/, or says "extract and QC the plan".
+description: Extract Dopamichi trip plan(s) from Excel into JSON (only) and run a QC review. Use when the user wants to process, extract, or review a .xlsx trip plan in templates/input/, or says "extract and QC the plan". HTML is NOT produced here — render it separately with /visualize-plan.
 ---
 
 # Extract + QC a trip plan
@@ -37,12 +37,11 @@ matters, and the first sheet is used unless a sheet is specified.
    `.xlsx` files that *are* present and ask which one.
 
    Report the printed summary (file, sheet, day/activity/issue counts) for each
-   processed workbook. Each plan gets its own folder `templates/output/<name>/`,
-   with files named after the source stem: `<name>.json` (LLM-ready), `<name>.html`
-   (QC review page — cards, with choice groups as a draggable carousel), and
-   `<name>.sheet.html` (spreadsheet-mimic view: all columns across, rows down,
-   day by day). Markdown isn't emitted — render it on demand with `render_plan.py
-   --format md` if a human wants a plain-text plan.
+   processed workbook. Each plan gets its own folder `templates/output/<name>/`
+   containing a single artifact: **`<name>.json`** (LLM-ready). HTML and Markdown
+   are **not** emitted here — they are derived from the JSON on demand:
+   `/visualize-plan` renders the HTML (into `visualize/<name>/`) and
+   `render_plan.py --format md` the Markdown.
 
 2. **QC review.** For each extracted `templates/output/<name>/<name>.json`,
    launch the `plan-qc-reviewer` subagent (via the Agent tool) to produce a
@@ -50,10 +49,11 @@ matters, and the first sheet is used unless a sheet is specified.
    multiple plans were extracted, run them in parallel.
 
 3. **Summarize.** Present the combined result to the user: per-plan totals by
-   severity, the top blockers, and the paths to the HTML review page, the
-   spreadsheet-mimic page (`.sheet.html`), and the issues report. Mention that
-   `/create-plan` can edit the plan from its JSON and `/visualize-plan` re-renders
-   the HTML.
+   severity, the top blockers, and the paths to the JSON and the issues report
+   (`templates/output/<name>/`). No HTML exists yet — tell the user to run
+   `/visualize-plan templates/output/<name>/<name>.json` to generate the review
+   pages (they land in `visualize/<name>/`), and that `/create-plan` can edit the
+   plan from its JSON.
 
 ## Notes
 

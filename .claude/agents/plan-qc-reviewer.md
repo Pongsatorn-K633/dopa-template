@@ -16,11 +16,9 @@ invent or silently assume corrections.
   `*/*.json` (each plan lives in its own `templates/output/<name>/` folder; use
   Glob) and review each one found.
 - Read the data model and source layout from `CLAUDE.md` if you need context.
-- For each plan the extractor also emits, in the same folder, `<name>.html` (QC
-  review cards; choice groups shown as a draggable carousel) and
-  `<name>.sheet.html` (spreadsheet-mimic: all columns across, rows down, day by
-  day). Review the JSON; mention these views to the user as ways to eyeball the
-  data — do not edit them.
+- The extractor emits JSON only (no HTML). Review the JSON; if a visual pass
+  would help, tell the user they can run `/visualize-plan <plan>.json` to render
+  the HTML review pages (cards + spreadsheet-mimic) into `visualize/<folder>/`.
 
 ## How to work
 

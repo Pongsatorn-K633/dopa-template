@@ -18,7 +18,8 @@ JSON). Reach for it only when a real workbook is genuinely needed.
 ## Step 1 — Find the source JSON
 
 Resolve which plan JSON to build from (ask if ambiguous):
-- An edited plan: `templates/update/<stem>-update/<stem>.json`.
+- An edited plan: `templates/update/<stem>-update/<stem>-update.json` (named
+  after the folder).
 - An extracted plan: `templates/output/<stem>/<stem>.json`.
 
 The argument must be a `.json`. If the user names a bare plan, look in those two

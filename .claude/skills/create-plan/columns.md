@@ -95,7 +95,7 @@ Use this when authoring a plan from a request (e.g. *"create me a Tokyo 1-day to
 
 **J — Activity Name (EN)** (`name.en`, Maps API) — English name of the place/restaurant/activity, or an action label for logistics rows (e.g. *"Train from Ikebukuro to Shinjuku"*).
 
-**K — Activity Name (TH)** (`name.th`, Maps API) — Thai name/label. Proper-noun venues usually keep the romanized name; translate action labels.
+**K — Activity Name (TH)** (`name.th`, Maps API) — Thai name/label. Proper-noun venues keep the romanized (Latin) name; translate only the action labels. This applies to *all* proper place/venue names in *every* Thai field (not just this column) — see `thai-style.md` for the full romanize-names / keep-loanwords / cut-filler rules and the English-only-input workflow.
 
 **L — Description (EN)** (`description.en`, **EN**) — Brief 1–2 sentence description of the place/activity. Extend to align with any extra detail the user gives.
 
@@ -127,7 +127,7 @@ Use this when authoring a plan from a request (e.g. *"create me a Tokyo 1-day to
 
 **Z — Operating Hours (Maps API)** (`operating_hours`) — Opening hours; Maps API `regularOpeningHours` / `currentOpeningHours`, or typed manually.
 
-**AA — Google Maps API call** (`maps_api_call`, Y/N→bool) — Whether this row should fetch live Google Maps data. `Y` for real venues; blank for logistics/action rows.
+**AA — Google Maps API call** (`maps_api_call`, Y/N→bool) — Whether this row should fetch live Google Maps data. `Y` for real venues; blank for logistics/action rows. **All meal/food slots are real venues, so `maps_api_call` is always `true` for them** — Breakfast, Brunch, Lunch, AfternoonMeal, Dinner, LatenightMeal. (Sightseeing/cafe `Activity` rows that are real places are `true` too; only Logistics / Living / Admin & Services action rows are blank.)
 
 **AB — IG Link** (`links.ig`) — Instagram URL of the place, if any.
 

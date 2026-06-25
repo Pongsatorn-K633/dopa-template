@@ -11,7 +11,10 @@ requests are **fill-up or change** operations on real places, so the core job is
 to **act as a researcher**: verify each venue's facts against the live web before
 writing a cell. The column meanings, allowed values, and formatting rules live
 in **`columns.md`** (same folder) — read it first; it is the source of truth for
-slots, priority, cost tiers, queue/booking, and the choice rule.
+slots, priority, cost tiers, queue/booking, and the choice rule. How the
+Thai/English wording should *read* (romanize proper names, keep food loanwords in
+Thai, cut filler, EN-only admin input → Claude translates) lives in
+**`thai-style.md`** (same folder) — follow it for every bilingual field.
 
 **The working format is JSON, not Excel.** This skill reads and writes the
 extractor's plan JSON (the LLM-ready, fixed-schema form — every activity key
@@ -29,8 +32,9 @@ This skill runs in two modes — detect which from the request:
 - **Author** (new plan): "create me a Tokyo 1-day tour". Build from scratch.
 
 The skill edits in an **update folder** so the extracted originals are never
-touched: `templates/update/<stem>-update/<stem>.json`, where `<stem>` is the
-plan name (e.g. `Dopamichi` → `templates/update/Dopamichi-update/Dopamichi.json`).
+touched. **Files are named after their folder** — the copy is
+`templates/update/<stem>-update/<stem>-update.json`, where `<stem>` is the plan
+name (e.g. `Dopamichi` → `templates/update/Dopamichi-update/Dopamichi-update.json`).
 
 **Edit / fill-up** — start from the extracted JSON:
 
@@ -38,8 +42,10 @@ plan name (e.g. `Dopamichi` → `templates/update/Dopamichi-update/Dopamichi.jso
    (produced by `/extract-plan`). If it isn't there, run `/extract-plan` (or
    `extract_plan.py`) on the source workbook first, then read it. Ask which plan
    if `<stem>` is ambiguous.
-2. **Duplicate it** into the update folder, creating the folder if needed:
-   `templates/update/<stem>-update/<stem>.json`. Edit **this copy** — leave
+2. **Duplicate it** into the update folder, creating the folder if needed, and
+   **rename it to match the folder**:
+   `templates/update/<stem>-update/<stem>-update.json` (e.g. `Dopamichi.json` →
+   `Dopamichi-update/Dopamichi-update.json`). Edit **this copy** — leave
    `templates/output/<stem>/` untouched.
 3. Apply the requested change to **only** the targeted activities/days; every
    other activity stays **verbatim**. "Fill-up" means filling the empty
@@ -47,8 +53,8 @@ plan name (e.g. `Dopamichi` → `templates/update/Dopamichi-update/Dopamichi.jso
    re-authoring already-filled activities.
 
 **Author** — there is no source to read; build the plan JSON directly at
-`templates/update/<stem>-update/<stem>.json` (pick a sensible `<stem>` from the
-destination, e.g. `Tokyo`). Only ask if the request is missing something that
+`templates/update/<stem>-update/<stem>-update.json` (pick a sensible `<stem>`
+from the destination, e.g. `Tokyo` → `Tokyo-update/Tokyo-update.json`). Only ask if the request is missing something that
 blocks the work; otherwise infer sensible defaults and state them. For a new
 plan you need: destination/region, number of days, dates or season, travel
 style/pace, budget level, group size, and any must-do places.
@@ -96,10 +102,18 @@ parallel.
 
 **Leave for the Google Maps API** (do not research/guess these — the admin pulls
 them live): **`links.map`**, **`rating`**, and **`category`**. Keep
-`maps_api_call = true` on these venue activities so the app fetches them.
+`maps_api_call = true` on these venue activities so the app fetches them. **Every
+meal/food slot is a real venue, so set `maps_api_call = true` for all of them** —
+Breakfast, Brunch, Lunch, AfternoonMeal, Dinner, LatenightMeal (and real
+sightseeing/cafe `Activity` rows); only Logistics / Living / Admin & Services
+action rows leave it blank.
 
 Cite your sources to the user (a short source list per venue is enough). Keep
-bilingual fields aligned (EN ↔ TH say the same thing).
+bilingual fields aligned (EN ↔ TH say the same thing), and write the wording per
+**`thai-style.md`**: proper place/venue names stay in Latin in both languages
+(translate only the generic/action words around them), naturalized Thai words and
+food/culture loanwords stay Thai, and both languages read tight (no filler). The
+admin may supply English only — generate the Thai from it.
 
 ## Step 5 — Never fabricate; flag the gaps
 
@@ -112,21 +126,23 @@ fields `null` as `columns.md` dictates.
 
 ## Step 6 — Output (JSON + research-gaps, no HTML, no Markdown plan, no xlsx)
 
-Write two files into `templates/update/<stem>-update/`:
+Write two files into `templates/update/<stem>-update/`, **both named after the
+folder**:
 
-1. **`<stem>.json`** — the full edited plan, matching the extractor's schema
-   (the same shape `extract_plan.py` emits — see `CLAUDE.md` "Extracted data
-   model"). For edits, this is the carried-through copy from Step 1 with the
+1. **`<stem>-update.json`** — the full edited plan, matching the extractor's
+   schema (the same shape `extract_plan.py` emits — see `CLAUDE.md` "Extracted
+   data model"). For edits, this is the carried-through copy from Step 1 with the
    targeted activities changed; nothing else dropped. Keep it round-trippable.
    This is the source of truth.
-2. **`<stem>.research-gaps.md`** — the **Research Gaps** list from Step 5 plus a
-   brief **sources** note per researched venue and a short changelog of what you
-   added/changed. Author this one yourself.
+2. **`<stem>-update.research-gaps.md`** — the **Research Gaps** list from Step 5
+   plus a brief **sources** note per researched venue and a short changelog of
+   what you added/changed. Author this one yourself.
 
 Do **not** generate a readable plan `.md`, `.html`/`.sheet.html`, or an `.xlsx`
 here. After writing, give the user a short preview and offer to run
-**`/visualize-plan templates/update/<stem>-update/<stem>.json`** for the HTML
-review pages (or `render_plan.py --format md` if they want a readable Markdown).
+**`/visualize-plan templates/update/<stem>-update/<stem>-update.json`** for the
+HTML review pages (or `render_plan.py --format md` if they want a readable
+Markdown).
 
 ## Notes
 

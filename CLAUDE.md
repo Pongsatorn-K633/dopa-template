@@ -5,21 +5,23 @@ Guidance for Claude Code when working in this repo.
 ## What this repo does
 
 Extracts a **Dopamichi trip plan** from an Excel template into clean, LLM-ready
-JSON plus HTML QC review pages, then helps **QC the data** — the source
-spreadsheet often has incomplete or wrong entries. (Markdown is available on
-demand from the JSON, but isn't a default output.)
+JSON, then helps **QC the data** — the source spreadsheet often has incomplete
+or wrong entries. The JSON is the only default output; the HTML QC review pages
+and Markdown are derived from it **on demand** (HTML via `/visualize-plan`).
 
 Pipeline (reverse / extract): `drop .xlsx in templates/input/` → run
-`extract_plan.py` → outputs land in `templates/output/<stem>/` → review the
-generated `.html`/`.json` → fix the source spreadsheet.
+`extract_plan.py` → a single `<stem>.json` lands in `templates/output/<stem>/` →
+review the JSON (run `/visualize-plan` for HTML review pages) → fix the source
+spreadsheet.
 
 Pipeline (forward / edit): the extracted **JSON is the working format**.
 `/create-plan` reads `templates/output/<stem>/<stem>.json`, duplicates it into
-`templates/update/<stem>-update/<stem>.json`, edits that copy (researching the
+`templates/update/<stem>-update/<stem>-update.json` (named after the folder),
+edits that copy (researching the
 nulls), and writes the edited JSON + a `research-gaps.md` there — no Excel, no
 HTML, no readable Markdown plan. `/visualize-plan` then renders the HTML from any
-plan JSON via `render_plan.py` (and `render_plan.py --format md` renders the
-Markdown on demand).
+plan JSON via `render_plan.py --visualize`, into `visualize/<stem>/` (and
+`render_plan.py --format md` renders the Markdown on demand, next to the JSON).
 
 `build_plan.py` (the byte-faithful JSON → `.xlsx` inverse of `extract_plan.py`)
 still exists for when a real workbook is needed, but it is **not** part of the
@@ -54,37 +56,42 @@ Or target a specific file / folder:
 ```
 
 Options: `--sheet <name>` (default: first sheet), `--out-dir <dir>` (the `<stem>`
-subfolder is still created under it). Outputs three files into
-`templates/output/<stem>/`, all named after the source `<stem>`:
+subfolder is still created under it). Outputs **one file** into
+`templates/output/<stem>/`:
 - `<stem>.json` — structured, fixed-schema; **feed this to an LLM**
-- `<stem>.html` — self-contained QC review page (cards; choice groups render as
-  a draggable carousel; red chips flag missing fields)
-- `<stem>.sheet.html` — spreadsheet-mimic view: every column across the top,
-  activity rows down, grouped day by day (exact Excel layout)
 
-Markdown is **not** emitted by the extractor (it's a pure function of the JSON);
-render it on demand with `render_plan.py --format md`.
+Neither HTML nor Markdown is emitted by the extractor — both are pure functions
+of the JSON, rendered on demand by `render_plan.py` (HTML via `/visualize-plan`,
+Markdown via `--format md`).
 
 **Render from JSON (no Excel).** `render_plan.py` turns a plan JSON into the
 Markdown and/or the two HTML pages, reusing `extract_plan.py`'s renderers (the
-`.sheet.html` overview is rebuilt from the JSON). Output lands next to the input
-JSON. Used by `/visualize-plan` (html) and for on-demand Markdown (md):
+`.sheet.html` overview is rebuilt from the JSON). Markdown lands next to the
+input JSON; HTML goes to `visualize/<source-folder>/` when `--visualize` is
+passed (the subfolder mirrors the JSON's parent folder name, so extracted and
+edited plans never collide). The generated HTML is git-ignored. Used by
+`/visualize-plan` (html) and for on-demand Markdown (md):
 
 ```bash
-... render_plan.py "templates/output/<stem>/<stem>.json" --format both   # md|html|both
+... render_plan.py "templates/output/<stem>/<stem>.json" --format html --visualize   # -> visualize/<stem>/
+... render_plan.py "templates/output/<stem>/<stem>.json" --format md                 # -> next to the JSON
 ```
 
 ## Layout
 
-- `extract_plan.py` — the extractor (overview block + itinerary table) and the
-  shared Markdown/HTML renderers
+- `extract_plan.py` — the extractor (overview block + itinerary table; writes
+  JSON only) and the shared Markdown/HTML renderers
 - `render_plan.py` — renders a plan JSON → the two HTML pages and/or Markdown
-  (imports `extract_plan.py`'s renderers so the formats never drift); no Excel
+  (imports `extract_plan.py`'s renderers so the formats never drift); no Excel.
+  `--visualize` routes HTML to `visualize/<source-folder>/`
 - `build_plan.py` — the inverse writer (plan JSON → `templates/input/<name>.xlsx`);
   reuses `extract_plan.py`'s column maps/row constants so the two never drift
 - `templates/input/*.xlsx` — inputs
-- `templates/output/<stem>/` — extracted artifacts (one folder per plan)
-- `templates/update/<stem>-update/` — `/create-plan`'s edited JSON + Markdown
+- `templates/output/<stem>/` — extracted artifacts: `<stem>.json` (+ the QC
+  `<stem>.issues.md`), one folder per plan
+- `templates/update/<stem>-update/` — `/create-plan`'s edited JSON + research-gaps
+- `visualize/<stem>/`, `visualize/<stem>-update/` — `/visualize-plan`'s HTML
+  (git-ignored; folder kept via `.gitkeep`)
 - `requirements.txt`, `README.md`
 
 ## Extracted data model (JSON)
@@ -114,8 +121,9 @@ name or sheet name.
 
 ## QC review workflow
 
-After extracting, review `templates/output/<stem>.json` (use the `.html` for a
-visual pass) and produce a **prioritized issue report** grouped by severity
+After extracting, review `templates/output/<stem>/<stem>.json` (run
+`/visualize-plan` first if you want the `.html` for a visual pass) and produce a
+**prioritized issue report** grouped by severity
 (blocker / should-fix / minor). For each issue give day, slot, activity name,
 and the concrete problem. Checklist:
 
@@ -161,21 +169,29 @@ This repo formalizes the workflow as:
   `/create-plan`. Authors **or edits** an itinerary from a natural-language
   request, filling every column per `.claude/skills/create-plan/columns.md` (the
   canonical column reference: meanings, allowed values, cost/queue/booking
-  rules, and the slot choice rule). Acts as a **researcher**: looks up each real
+  rules, and the slot choice rule), and writes the bilingual wording per
+  `.claude/skills/create-plan/thai-style.md` (romanize all proper place/venue
+  names in every Thai field, keep ญี่ปุ่น + food loanwords in Thai, cut filler;
+  the admin may supply English only and Claude translates). Acts as a
+  **researcher**: looks up each real
   venue on the web and fills verifiable cells (hours, cost tier, queue/booking,
   how-to-book, website/IG/FB/TT links, factual descriptions) from confirmed
   sources — leaving only Map URL, rating, and category for the Google Maps API,
   and leaving any unconfirmed cell `null` with a flagged research gap rather than
   guessing. **Works on the JSON**: for edits it reads
   `templates/output/<stem>/<stem>.json`, duplicates it to
-  `templates/update/<stem>-update/<stem>.json`, and edits that copy; for new
-  plans it authors the JSON straight into the update folder. Outputs the edited
-  JSON and a `.research-gaps.md` — no readable Markdown plan, no HTML, no
+  `templates/update/<stem>-update/<stem>-update.json`, and edits that copy; for new
+  plans it authors the JSON straight into the update folder. **Files are named
+  after their folder**: `templates/update/<stem>-update/<stem>-update.json` plus
+  `<stem>-update.research-gaps.md` — no readable Markdown plan, no HTML, no
   `.xlsx` (readable views are rendered on demand from the JSON).
 - **Skill** `.claude/skills/visualize-plan/SKILL.md` — user-invokable
   `/visualize-plan`. Renders a plan JSON (`.json`, or its sibling `.md`) into the
-  two HTML pages (`.html` cards + `.sheet.html`) via `render_plan.py --format
-  html`, written next to the input. The visual half that `/create-plan` omits.
+  two HTML pages (cards + spreadsheet-mimic) via `render_plan.py --format html
+  --visualize`, into `visualize/<source-folder>/` with files named after that
+  folder (e.g. `visualize/Dopamichi-update/Dopamichi-update.html`). The only step
+  that produces HTML; the visual half that `/extract-plan` and `/create-plan`
+  omit. Generated HTML is git-ignored.
 - **Skill** `.claude/skills/build-plan/SKILL.md` — user-invokable `/build-plan`.
   Manual escape hatch: runs `build_plan.py` to turn a plan JSON back into a real
   `.xlsx` (byte-faithful inverse of `extract-plan`). Not part of the default JSON

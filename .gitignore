@@ -38,5 +38,10 @@ templates/output/*
 templates/update/*
 !templates/update/.gitkeep
 
+# visualize-plan HTML (derived from JSON; regenerate on demand, keep the folder)
+visualize/*.html
+visualize/**/*.html
+!visualize/.gitkeep
+
 # Claude Code local settings
 .claude/settings.local.json
