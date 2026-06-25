@@ -95,7 +95,7 @@ Use this when authoring a plan from a request (e.g. *"create me a Tokyo 1-day to
 
 **J — Activity Name (EN)** (`name.en`, Maps API) — English name of the place/restaurant/activity, or an action label for logistics rows (e.g. *"Train from Ikebukuro to Shinjuku"*).
 
-**K — Activity Name (TH)** (`name.th`, Maps API) — Thai name/label. Proper-noun venues keep the romanized (Latin) name; translate only the action labels. This applies to *all* proper place/venue names in *every* Thai field (not just this column) — see `thai-style.md` for the full romanize-names / keep-loanwords / cut-filler rules and the English-only-input workflow.
+**K — Activity Name (TH)** (`name.th`, Maps API) — Thai name/label. Proper-noun venues keep the romanized (Latin) name; translate only the action labels. This applies to *all* proper place/venue names in *every* Thai field (not just this column) — see the **Bilingual / Thai style** section below for the full romanize-names / keep-loanwords / cut-filler rules.
 
 **L — Description (EN)** (`description.en`, **EN**) — Brief 1–2 sentence description of the place/activity. Extend to align with any extra detail the user gives.
 
@@ -225,3 +225,60 @@ whether to pull the value from the Google Maps API or use what's in Excel/JSON.
 - **`rating`** – the overall numeric star rating (e.g. 4.7).
 - **`websiteUri`** – the primary external link from the business (auto-grabs their Facebook page if no standalone site).
 - **`nationalPhoneNumber`** – the local phone number for reservations/inquiries.
+
+## Bilingual / Thai style — how to write the `{en,th}` fields
+
+Defines *how* the Thai/English wording should read (the section above defines *what* each
+column means). Applies to all bilingual fields: `name{en,th}`, `description{en,th}`,
+`notes{en,th}`, `remark{en,th}`, and the day theme `name{en,th}`.
+
+**Faithfulness.** EN and TH must say the same thing. Never add hours/prices/claims that
+aren't in the source; if a fact isn't confirmed, the field stays `null` (translating does
+not mean inventing). The admin may write the source in English only; the Thai is generated
+from it and aligned EN ↔ TH 1:1.
+
+### Rule 1 — Romanize ALL proper place / venue names (don't transliterate)
+
+Keep every **proper noun** — place, city, station, district, region, and the venue's own
+name — in **Latin script** in *both* languages, *everywhere*, including inside flowing Thai
+sentences. Do **not** spell them out in Thai script.
+
+- ✅ `เดินเล่นยามค่ำใน Matsumoto` ❌ `เดินเล่นยามค่ำในมัตสึโมโตะ`
+- ✅ `รถไฟจาก Shinjuku ไป Ikebukuro` ❌ `รถไฟจากชินจูกุไปอิเคะบุคุโระ`
+- ✅ `ท่องราตรีที่ Kabukicho` ❌ `ท่องราตรีที่คาบุกิโจ`
+
+This is a **general** rule — detect *all* names, not just the obvious one: Matsumoto, Tokyo,
+Narita, Ikebukuro, Shinjuku, Kabukicho, Omoide, Kamikochi, Ogizawa, Hotel Iidaya, Firework
+Bar Matsuri, etc. Put a **space** on each side of the embedded Latin token.
+
+**Why:** users match names against Google Maps and on-site signage (Latin), the Maps API
+`displayName` is Latin, and Thai transliteration has no canonical spelling, so it drifts.
+(Matches col K, extended here to prose.) Translate only the **generic / action words** around
+the name — "Night Walk", "Drive to", "Train from … to …", "Check-in", "Back to accommodation".
+
+### Rule 2 — Keep naturalized Thai words in Thai
+
+Do **not** romanize words that are genuinely Thai or fully naturalized loanwords:
+
+- Country / common geography that has a real Thai word: **ญี่ปุ่น** (Japan).
+- Food & culture loanwords that read naturally in Thai: **อิซากายะ, ราเมง, โซบะ, ยากิโทริ,
+  ซันโซคุยากิ, โทจิโซบะ, โยโกโจ, อุนางิ, มิโซะ, คุระ**.
+
+The line: a *proper name of a specific place/venue* → Latin (Rule 1); a *common noun / dish /
+category* → natural Thai.
+
+### Rule 3 — Keep it tight (cut filler) in both languages
+
+Descriptions should be concise and natural. Trim padding in EN and TH alike.
+
+- EN: drop "perfected for", "long-established …", piled-on adjectives, "we gonna".
+- TH: drop "แบบ…", "เรียงรายด้วย", redundant classifiers and adjectives.
+- Aim for one or two clean sentences that state what the place is known for.
+
+### Quick checklist before saving
+
+1. Every proper place/venue name is in Latin in both EN and TH (Rule 1).
+2. ญี่ปุ่น and food/culture loanwords are still Thai (Rule 2).
+3. Spaces around each embedded Latin token; no space before Thai/EN punctuation.
+4. EN and TH say the same thing; no invented facts; unknowns left `null`.
+5. No filler — both languages read tight (Rule 3).

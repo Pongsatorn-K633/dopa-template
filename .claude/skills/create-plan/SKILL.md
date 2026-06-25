@@ -13,8 +13,9 @@ writing a cell. The column meanings, allowed values, and formatting rules live
 in **`columns.md`** (same folder) — read it first; it is the source of truth for
 slots, priority, cost tiers, queue/booking, and the choice rule. How the
 Thai/English wording should *read* (romanize proper names, keep food loanwords in
-Thai, cut filler, EN-only admin input → Claude translates) lives in
-**`thai-style.md`** (same folder) — follow it for every bilingual field.
+Thai, cut filler, EN-only admin input → Claude translates) lives in the
+**"Bilingual / Thai style"** section at the end of `columns.md` — follow it for
+every bilingual field.
 
 **The working format is JSON, not Excel.** This skill reads and writes the
 extractor's plan JSON (the LLM-ready, fixed-schema form — every activity key
@@ -110,7 +111,8 @@ action rows leave it blank.
 
 Cite your sources to the user (a short source list per venue is enough). Keep
 bilingual fields aligned (EN ↔ TH say the same thing), and write the wording per
-**`thai-style.md`**: proper place/venue names stay in Latin in both languages
+the **"Bilingual / Thai style"** section of `columns.md`: proper place/venue
+names stay in Latin in both languages
 (translate only the generic/action words around them), naturalized Thai words and
 food/culture loanwords stay Thai, and both languages read tight (no filler). The
 admin may supply English only — generate the Thai from it.

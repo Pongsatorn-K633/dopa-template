@@ -169,10 +169,10 @@ This repo formalizes the workflow as:
   `/create-plan`. Authors **or edits** an itinerary from a natural-language
   request, filling every column per `.claude/skills/create-plan/columns.md` (the
   canonical column reference: meanings, allowed values, cost/queue/booking
-  rules, and the slot choice rule), and writes the bilingual wording per
-  `.claude/skills/create-plan/thai-style.md` (romanize all proper place/venue
-  names in every Thai field, keep ญี่ปุ่น + food loanwords in Thai, cut filler;
-  the admin may supply English only and Claude translates). Acts as a
+  rules, the slot choice rule, and the **"Bilingual / Thai style"** section:
+  romanize all proper place/venue names in every Thai field, keep ญี่ปุ่น + food
+  loanwords in Thai, cut filler, and the admin may supply English only with
+  Claude translating). Acts as a
   **researcher**: looks up each real
   venue on the web and fills verifiable cells (hours, cost tier, queue/booking,
   how-to-book, website/IG/FB/TT links, factual descriptions) from confirmed
